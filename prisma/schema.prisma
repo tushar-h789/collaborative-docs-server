@@ -1,0 +1,63 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String
+  password  String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  // Documents owned by this user
+  ownedDocuments Document[] @relation("DocumentOwner")
+  
+  // Documents this user can collaborate on
+  collaborations Collaboration[]
+
+  @@map("users")
+}
+
+model Document {
+  id          String   @id @default(cuid())
+  title       String
+  content     String   @default("")
+  ownerId     String
+  isPublic    Boolean  @default(false)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  // Relations
+  owner         User            @relation("DocumentOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  collaborators Collaboration[]
+
+  @@map("documents")
+}
+
+model Collaboration {
+  id         String   @id @default(cuid())
+  userId     String
+  documentId String
+  role       Role     @default(VIEWER)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  // Relations
+  user     User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  document Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, documentId])
+  @@map("collaborations")
+}
+
+enum Role {
+  VIEWER
+  EDITOR
+  ADMIN
+}
